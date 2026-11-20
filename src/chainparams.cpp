@@ -405,6 +405,8 @@ public:
         consensus.fPowNoRetargeting = false;
         consensus.nPowKGWHeight = 1; // BTGS
         consensus.nPowDGWHeight = 1; // BTGS
+        consensus.nPowASERTHeight = 2; // BTGS: same rule as mainnet, ASERT from block 2, anchor = block 1
+        consensus.nPowASERTHalfLife = 2400; // BTGS: half-life 40 minutes
         consensus.nRuleChangeActivationThreshold = 1512; // 75% for testchains
         consensus.nMinerConfirmationWindow = 2016; // nPowTargetTimespan / nPowTargetSpacing
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
