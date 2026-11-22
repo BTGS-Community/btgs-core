@@ -160,9 +160,10 @@ QString BitcoinUnits::floorWithUnit(Unit unit, const CAmount& amount, bool pluss
 QString BitcoinUnits::floorHtmlWithPrivacy(Unit unit, const CAmount& amount, SeparatorStyle separators, bool privacy)
 {
     assert(amount >= 0);
+    // BTGS: exact amounts (all decimals), no flooring, so the overview matches the transaction list
     QString str = privacy
-        ? floorWithUnit(unit, 0, false, separators).replace('0', '#')
-        : floorWithUnit(unit, amount, false, separators);
+        ? formatWithUnit(unit, 0, false, separators).replace('0', '#')
+        : formatWithUnit(unit, amount, false, separators);
 
     str.replace(QChar(THIN_SP_CP), QString(THIN_SP_HTML));
     return QString("<span style='white-space: nowrap;'>%1</span>").arg(str);

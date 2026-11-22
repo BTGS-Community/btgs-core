@@ -22,6 +22,8 @@
 #include <qt/sendcoinsdialog.h>
 #include <qt/walletmodel.h>
 
+#include <QScreen>
+#include <algorithm>
 #include <QButtonGroup>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -182,7 +184,14 @@ RegisterMasternodeWizard::RegisterMasternodeWizard(interfaces::Node& node, Walle
     GUIUtil::disableMacFocusRect(this);
     GUIUtil::updateFonts();
     setMinimumSize(700, 560);
-    resize(760, 680);
+    // BTGS: taller by default so the review step fits without scrolling; never above 90% of the screen height
+    {
+        int wizard_height{860};
+        if (const QScreen* wizard_screen = screen()) {
+            wizard_height = std::min(wizard_height, static_cast<int>(wizard_screen->availableGeometry().height() * 0.9));
+        }
+        resize(820, std::max(wizard_height, 560));
+    }
 }
 
 RegisterMasternodeWizard::~RegisterMasternodeWizard()
