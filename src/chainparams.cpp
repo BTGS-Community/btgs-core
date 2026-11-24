@@ -495,8 +495,8 @@ public:
         nPoolMaxParticipants = 20;
         nFulfilledRequestExpireTime = 5*60; // fulfilled requests expire in 5 minutes
 
-        vSporkAddresses = {"tQPZRXs1cDPQa2EGsAsBZ4cSj8cgAZaTtN"}; // BTGS testnet spork key (public address only; key stays private)
-        nMinSporkKeys = 1;
+        vSporkAddresses = {"tQPZRXs1cDPQa2EGsAsBZ4cSj8cgAZaTtN", "tGyzJTQGKShYBZT8woGBMDpU7gQmxxhbLT", "tRuo4ixD68a9otgNjVxiXDJ6CedE1zMRfL"}; // BTGS testnet: 3 spork keys (public addresses only), 2 needed
+        nMinSporkKeys = 2;
         strDevFundAddress = "8wFiUTPop5FFG5Z6x4WR5SC7fEAGd8Yb2H"; // BTGS testnet dev fund: 2-of-3 test multisig
 
         nCreditPoolPeriodBlocks = 576;
