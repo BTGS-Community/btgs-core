@@ -95,7 +95,7 @@ libconftest.dylib*
 Makefile
 !depends/Makefile
 dash-qt
-Dash-Qt.app
+BTGS-Qt.app
 
 # Qt Creator
 Makefile.am.user
