@@ -224,6 +224,8 @@ public:
         consensus.nPowDGWHeight = 1; // BTGS
         consensus.nPowASERTHeight = 2; // BTGS: ASERT from block 2, anchor = block 1
         consensus.nPowASERTHalfLife = 2400; // BTGS: half-life 40 minutes
+        consensus.nPowEmergencyDelay = 2 * 60 * 60 + 30 * 60; // BTGS: anti-stall, see ApplyEmergencyEase (2.5 h, must stay above the 2 h future limit)
+        consensus.nPowEmergencyStep = 2400; // BTGS: 2x easier per 40 min beyond the delay (same as ASERT half-life)
         consensus.nRuleChangeActivationThreshold = 1815; // 90% of 2016
         consensus.nMinerConfirmationWindow = 2016; // nPowTargetTimespan / nPowTargetSpacing
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
@@ -407,6 +409,8 @@ public:
         consensus.nPowDGWHeight = 1; // BTGS
         consensus.nPowASERTHeight = 2; // BTGS: same rule as mainnet, ASERT from block 2, anchor = block 1
         consensus.nPowASERTHalfLife = 2400; // BTGS: half-life 40 minutes
+        consensus.nPowEmergencyDelay = 2 * 60 * 60 + 30 * 60; // BTGS: anti-stall, see ApplyEmergencyEase (2.5 h, must stay above the 2 h future limit)
+        consensus.nPowEmergencyStep = 2400; // BTGS: 2x easier per 40 min beyond the delay (same as ASERT half-life)
         consensus.nRuleChangeActivationThreshold = 1512; // 75% for testchains
         consensus.nMinerConfirmationWindow = 2016; // nPowTargetTimespan / nPowTargetSpacing
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
@@ -435,10 +439,10 @@ public:
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
 
-        pchMessageStart[0] = 0xad;
-        pchMessageStart[1] = 0x9f;
-        pchMessageStart[2] = 0x8b;
-        pchMessageStart[3] = 0xe1;
+        pchMessageStart[0] = 0xb4;
+        pchMessageStart[1] = 0x1c;
+        pchMessageStart[2] = 0x7a;
+        pchMessageStart[3] = 0x5d;
         nDefaultPort = 29888;
         nDefaultPlatformP2PPort = 22000;
         nDefaultPlatformHTTPPort = 22001;

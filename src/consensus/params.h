@@ -188,6 +188,12 @@ struct Params {
     /** ASERT: first height that uses it (0 = off) and its half-life in seconds. The anchor is block nPowASERTHeight - 1. */
     int nPowASERTHeight{0};
     int64_t nPowASERTHalfLife{0};
+    /** Emergency easing (anti-stall): when a block's timestamp is more than nPowEmergencyDelay seconds after
+     *  its parent, the ASERT target is made 2x easier for every full nPowEmergencyStep seconds beyond the delay.
+     *  Must be larger than MAX_FUTURE_BLOCK_TIME (7200 s); a miner timestamping ahead triggers it that much earlier in real time, so keep a margin.
+     *  0 = off. */
+    int64_t nPowEmergencyDelay{0};
+    int64_t nPowEmergencyStep{0};
     std::chrono::seconds PowTargetSpacing() const
     {
         return std::chrono::seconds{nPowTargetSpacing};

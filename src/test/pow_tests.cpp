@@ -130,6 +130,7 @@ BOOST_AUTO_TEST_CASE(asert_next_work)
     Consensus::Params params = chainParams->GetConsensus();
     params.nPowASERTHeight = 10; // anchor = block 9
     params.nPowASERTHalfLife = 2400;
+    params.nPowEmergencyDelay = 0; // this test is about plain ASERT; its header time is a fixed value, not a real child of last
 
     const int64_t anchorTime = 1700000000;
     std::list<CBlockIndex> blockidx;
@@ -156,6 +157,85 @@ BOOST_AUTO_TEST_CASE(asert_next_work)
     BOOST_CHECK_EQUAL(next(2000 + 600), 0x1b12116eU);          // a quarter half-life late: target x 2^0.25
     BOOST_CHECK_EQUAL(next(2000 + 2400 * 300), 0x1e0fffffU);   // far too late: pow limit
     BOOST_CHECK_EQUAL(next(2000 - 2400 * 300), 0x01010000U);   // far too early: smallest target (1)
+}
+
+/* BTGS: anti-stall rule. A block more than nPowEmergencyDelay after its parent gets a target that is 2x easier per full nPowEmergencyStep beyond the delay */
+BOOST_AUTO_TEST_CASE(asert_emergency_ease)
+{
+    // the shipped parameters: 2.5 h delay, 40 min step, on mainnet and testnet
+    for (const auto& chain : {CBaseChainParams::MAIN, CBaseChainParams::TESTNET}) {
+        const auto chainParams = CreateChainParams(*m_node.args, chain);
+        BOOST_CHECK_EQUAL(chainParams->GetConsensus().nPowEmergencyDelay, 9000);
+        BOOST_CHECK_EQUAL(chainParams->GetConsensus().nPowEmergencyStep, 2400);
+        // must stay above the 2 h future-timestamp limit
+        BOOST_CHECK(chainParams->GetConsensus().nPowEmergencyDelay > MAX_FUTURE_BLOCK_TIME);
+    }
+
+    const auto chainParams = CreateChainParams(*m_node.args, CBaseChainParams::MAIN);
+    Consensus::Params params = chainParams->GetConsensus();
+    params.nPowASERTHeight = 10; // anchor = block 9
+    params.nPowASERTHalfLife = 2400;
+    params.nPowEmergencyDelay = 9000;
+    params.nPowEmergencyStep = 2400;
+
+    const int64_t anchorTime = 1700000000;
+    const unsigned int anchorBits = 0x1b0f3167U;
+    std::list<CBlockIndex> blockidx;
+    CBlockIndex* last{nullptr};
+    for (int h = 0; h <= 19; ++h) {
+        auto& entry = blockidx.emplace_back();
+        entry.nHeight = h;
+        entry.nTime = static_cast<uint32_t>(anchorTime);
+        entry.nBits = anchorBits;
+        entry.pprev = last;
+        last = &entry;
+    }
+    // block 19 is on schedule (10 blocks * 200 s after the anchor), so ASERT alone gives the anchor target
+    last->nTime = static_cast<uint32_t>(anchorTime + 2000);
+
+    const arith_uint256 powLimit = UintToArith256(params.powLimit);
+    arith_uint256 base;
+    base.SetCompact(anchorBits);
+
+    // candidate block `gap` seconds after its parent
+    const auto next = [&](int64_t gap) {
+        CBlockHeader header;
+        header.nTime = static_cast<uint32_t>(last->nTime + gap);
+        return GetNextWorkRequired(last, &header, params);
+    };
+    // expected: base target shifted left by `steps`, capped at the pow limit
+    const auto eased = [&](int steps) {
+        arith_uint256 t = base << steps;
+        if (t > powLimit) t = powLimit;
+        return t.GetCompact();
+    };
+
+    // normal blocks and anything up to and including the delay: untouched
+    BOOST_CHECK_EQUAL(next(200), anchorBits);
+    BOOST_CHECK_EQUAL(next(7200), anchorBits);   // a miner timestamping 2 h ahead gains nothing
+    BOOST_CHECK_EQUAL(next(9000), anchorBits);   // exactly the delay
+    BOOST_CHECK_EQUAL(next(9000 + 2399), anchorBits); // not yet one full step
+    BOOST_CHECK_EQUAL(next(-100), anchorBits);   // timestamp before the parent
+
+    // one full step beyond the delay: target x2 (same compact value as the ASERT x2 case above)
+    BOOST_CHECK_EQUAL(next(9000 + 2400), 0x1b1e62ceU);
+    BOOST_CHECK_EQUAL(next(9000 + 2400), eased(1));
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 2), eased(2));
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 2 + 2399), eased(2));
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 3), eased(3));
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 10), eased(10));
+
+    // far beyond: capped at the pow limit, no overflow even for huge gaps
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 40), powLimit.GetCompact());
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 300), powLimit.GetCompact());
+    BOOST_CHECK_EQUAL(next(int64_t{3} * 365 * 24 * 3600), powLimit.GetCompact());
+
+    // rule off: a huge gap changes nothing
+    params.nPowEmergencyDelay = 0;
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 10), anchorBits);
+    params.nPowEmergencyDelay = 9000;
+    params.nPowEmergencyStep = 0;
+    BOOST_CHECK_EQUAL(next(9000 + 2400 * 10), anchorBits);
 }
 
 BOOST_AUTO_TEST_CASE(CheckProofOfWork_test_negative_target)

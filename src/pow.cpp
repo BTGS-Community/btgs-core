@@ -136,6 +136,27 @@ unsigned int static DarkGravityWave(const CBlockIndex* pindexLast, const Consens
  * chain is ahead of or behind its ideal schedule, so there is no memory of past luck and no oscillation.
  * target = anchor_target * 2^((time_since_anchor - spacing * blocks_since_anchor) / half_life)
  */
+// BTGS: anti-stall rule. ASERT only looks at the timestamp of the last block, so if almost all hashrate leaves,
+// the next block can take (hashrate drop) x 200 s. If the candidate block is more than nPowEmergencyDelay seconds
+// after its parent, the target is made 2x easier per full nPowEmergencyStep seconds beyond that delay (capped at powLimit).
+// The delay (2.5 h) is above the 2 h future-timestamp limit; a miner timestamping ahead can only pull the trigger
+// forward by that 2 h, so natural blocks (200 s) practically never reach it.
+static unsigned int ApplyEmergencyEase(unsigned int nBits, const CBlockIndex* pindexLast, const CBlockHeader* pblock, const Consensus::Params& params)
+{
+    if (params.nPowEmergencyDelay <= 0 || params.nPowEmergencyStep <= 0) return nBits;
+    const int64_t gap = pblock->GetBlockTime() - pindexLast->GetBlockTime();
+    if (gap <= params.nPowEmergencyDelay) return nBits;
+    const int64_t steps = (gap - params.nPowEmergencyDelay) / params.nPowEmergencyStep;
+    if (steps <= 0) return nBits;
+    const arith_uint256 bnPowLimit = UintToArith256(params.powLimit);
+    arith_uint256 bnNew;
+    bnNew.SetCompact(nBits);
+    if (steps >= 256 || bnNew.bits() + steps > 256) return bnPowLimit.GetCompact();
+    bnNew <<= static_cast<int>(steps);
+    if (bnNew > bnPowLimit) bnNew = bnPowLimit;
+    return bnNew.GetCompact();
+}
+
 unsigned int static AsertNextWork(const CBlockIndex* pindexLast, const Consensus::Params& params)
 {
     const arith_uint256 bnPowLimit = UintToArith256(params.powLimit);
@@ -239,7 +260,7 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
     }
 
     if (params.nPowASERTHeight > 0 && params.nPowASERTHalfLife > 0 && pindexLast->nHeight + 1 >= params.nPowASERTHeight) {
-        return AsertNextWork(pindexLast, params);
+        return ApplyEmergencyEase(AsertNextWork(pindexLast, params), pindexLast, pblock, params);
     }
 
     if (pindexLast->nHeight + 1 < params.nPowDGWHeight) {
