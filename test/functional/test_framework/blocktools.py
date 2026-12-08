@@ -274,7 +274,7 @@ def filter_tip_keys(chaintips):
     return filtered_tips
 
 # Identical to GetMasternodePayment in C++ code (BTGS)
-def get_masternode_payment(nHeight, blockValue, fV20Active):
+def get_masternode_payment(nHeight, blockValue, _fV20Active):
     """blockValue = block reward + fees; smartnodes get 70% of what is left after the dev fund"""
     return (blockValue - get_dev_fund_payment(nHeight)) * 7 // 10
 

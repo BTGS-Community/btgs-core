@@ -12,7 +12,13 @@ Only uses RPC getblockhash / getblock. Changes nothing on the node.
 
 Usage:  python3 btgs_snapshot_extract.py --height 17600 [--exclude exclude.txt] [--port 18881] [--datadir ~/.btgs]
 Writes: btgs-snapshot-<height>.csv  and  btgs-snapshot-<height>-summary.txt"""
-import argparse, base64, hashlib, json, os, time, urllib.request
+import argparse
+import base64
+import hashlib
+import json
+import os
+import time
+import urllib.request
 from collections import defaultdict
 from decimal import Decimal
 
@@ -28,8 +34,10 @@ class RPC:
             if (not u or not p) and os.path.exists(conf):
                 for line in open(conf, encoding="utf8"):
                     k, _, v = line.strip().partition("=")
-                    if k == "rpcuser" and not u: u = v
-                    if k == "rpcpassword" and not p: p = v
+                    if k == "rpcuser" and not u:
+                        u = v
+                    if k == "rpcpassword" and not p:
+                        p = v
             if not u or not p:
                 raise SystemExit("No .cookie and no rpcuser/rpcpassword found")
             auth = f"{u}:{p}"
@@ -60,10 +68,13 @@ def _ripemd160_py(data):
     RR = [8,9,9,11,13,15,15,5,7,7,8,11,14,14,12,6,9,13,15,7,12,8,9,11,7,7,12,7,6,15,13,11,9,7,15,11,8,6,6,14,12,13,5,14,13,13,7,5,15,5,8,11,14,14,6,14,6,9,12,9,12,5,15,8,8,5,12,9,12,5,14,6,8,13,6,5,15,13,11,11]
     KL = [0, 0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xa953fd4e]
     KR = [0x50a28be6, 0x5c4dd124, 0x6d703ef3, 0x7a6d76e9, 0]
+
     def fi(x, y, z, i):
         return (x ^ y ^ z, (x & y) | (~x & z), (x | ~y) ^ z, (x & z) | (y & ~z), x ^ (y | ~z))[i]
+
     def rol(x, i):
         return ((x << i) | ((x & 0xffffffff) >> (32 - i))) & 0xffffffff
+
     def compress(h0, h1, h2, h3, h4, block):
         al, bl, cl, dl, el = h0, h1, h2, h3, h4
         ar, br, cr, dr, er = h0, h1, h2, h3, h4
@@ -88,8 +99,11 @@ def hash160(b): return _ripemd160(hashlib.sha256(b).digest())
 B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 def b58check(payload):
     data = payload + hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
-    n = int.from_bytes(data, "big"); out = ""
-    while n: n, r = divmod(n, 58); out = B58[r] + out
+    n = int.from_bytes(data, "big")
+    out = ""
+    while n:
+        n, r = divmod(n, 58)
+        out = B58[r] + out
     return "1" * (len(data) - len(data.lstrip(b"\0"))) + out
 BTGS_P2PKH = 25  # new chain: B...
 def new_address(h160): return b58check(bytes([BTGS_P2PKH]) + h160)
@@ -117,39 +131,52 @@ def main():
     a = ap.parse_args()
     rpc = RPC(a.port, a.datadir)
     tip = rpc("getblockcount")
-    if a.height > tip: raise SystemExit(f"Height {a.height} is above the node's tip {tip}")
-    if tip - a.height < 10: print(f"WARNING: snapshot height is only {tip - a.height} blocks below the tip (reorg risk)")
+    if a.height > tip:
+        raise SystemExit(f"Height {a.height} is above the node's tip {tip}")
+    if tip - a.height < 10:
+        print(f"WARNING: snapshot height is only {tip - a.height} blocks below the tip (reorg risk)")
     excluded = set()
     if a.exclude:
         for line in open(a.exclude, encoding="utf8"):
             line = line.split("#", 1)[0].strip()
-            if line: excluded.add(line)
+            if line:
+                excluded.add(line)
 
     print(f"Reading blocks 1-{a.height} (read-only, genesis skipped)...")
-    utxo = {}; t0 = time.time()
+    utxo = {}
+    t0 = time.time()
     for h in range(1, a.height + 1):
         blk = rpc("getblock", rpc("getblockhash", h), 2)
         for tx in blk["tx"]:
             for v in tx["vin"]:
-                if "coinbase" not in v: utxo.pop((v["txid"], v["vout"]), None)
+                if "coinbase" not in v:
+                    utxo.pop((v["txid"], v["vout"]), None)
             for vo in tx["vout"]:
                 sats = int(Decimal(str(vo["value"])) * 10**8)
-                if sats == 0: continue
+                if sats == 0:
+                    continue
                 spk = vo["scriptPubKey"]
                 utxo[(tx["txid"], vo["n"])] = (sats, spk["hex"], spk.get("address") or f"{spk.get('type', '?')}:{spk['hex'][:40]}", spk.get("type", "?"), h)
         if h % 2000 == 0 or h == a.height:
             print(f"  read {h}/{a.height} ({time.time()-t0:.0f}s)", flush=True)
 
-    carry = defaultdict(int); old_of = defaultdict(set)
-    must_move = defaultdict(lambda: [0, "", 0]); excl = defaultdict(int)
+    carry = defaultdict(int)
+    old_of = defaultdict(set)
+    must_move = defaultdict(lambda: [0, "", 0])
+    excl = defaultdict(int)
     for sats, spk_hex, old, typ, h in utxo.values():
         if old in excluded:
-            excl[old] += sats; continue
+            excl[old] += sats
+            continue
         k = carry_key(spk_hex)
         if k is None:
-            mm = must_move[old]; mm[0] += sats; mm[1] = typ; mm[2] += 1
+            mm = must_move[old]
+            mm[0] += sats
+            mm[1] = typ
+            mm[2] += 1
         else:
-            carry[k] += sats; old_of[k].add(old)
+            carry[k] += sats
+            old_of[k].add(old)
 
     rows = sorted(carry.items(), key=lambda kv: kv[0].hex())   # deterministic order: by key hash
     out = f"btgs-snapshot-{a.height}.csv"
@@ -159,7 +186,8 @@ def main():
             f.write(f"{new_address(k)},{sats},{k.hex()},{';'.join(sorted(old_of[k]))}\n")
     list_hash = hashlib.sha256("".join(f"{k.hex()},{s}\n" for k, s in rows).encode()).hexdigest()
 
-    total = sum(s for _, s in rows); n = len(rows)
+    total = sum(s for _, s in rows)
+    n = len(rows)
     L = [f"BTGS SNAPSHOT EXTRACT (read-only) - old chain height {a.height} (tip {tip})", "=" * 76,
          f"Carry over:  {n} new addresses, {fmt(total)} BTGS  -> {out}",
          f"List fingerprint (sha256 of hash160,amount lines): {list_hash}",

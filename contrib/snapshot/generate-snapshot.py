@@ -11,7 +11,9 @@ CSV lines:  new_address,amount_sats,hash160,old_addresses   (lines starting with
 Without a file a network gets an empty list. The fingerprints printed at the end (on stderr) must be
 copied into src/btgs/snapshot.cpp (EXPECTED_MAIN / EXPECTED_TEST): the node refuses to start if the
 built-in list does not match its fingerprint."""
-import argparse, hashlib, sys
+import argparse
+import hashlib
+import sys
 
 # Regtest test list (only used with -btgssnapshottest): the first three test framework keys
 REGTEST_TEST = [
