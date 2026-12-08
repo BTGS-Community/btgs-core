@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef BTGS_SNAPSHOT_H
-#define BTGS_SNAPSHOT_H
+#ifndef BITCOIN_BTGS_SNAPSHOT_H
+#define BITCOIN_BTGS_SNAPSHOT_H
 
 #include <consensus/amount.h>
 #include <primitives/transaction.h>
@@ -42,4 +42,4 @@ void AppendSnapshotOutputs(CMutableTransaction& coinbase, int nHeight);
 
 } // namespace btgs
 
-#endif // BTGS_SNAPSHOT_H
+#endif // BITCOIN_BTGS_SNAPSHOT_H

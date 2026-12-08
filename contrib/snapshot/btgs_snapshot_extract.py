@@ -21,12 +21,12 @@ class RPC:
     def __init__(self, port, datadir):
         cookie = os.path.join(datadir, ".cookie")
         if os.path.exists(cookie):
-            auth = open(cookie).read().strip()
+            auth = open(cookie, encoding="utf8").read().strip()
         else:
             u, p = os.environ.get("BTGS_RPCUSER"), os.environ.get("BTGS_RPCPASSWORD")
             conf = os.path.join(datadir, "btgs.conf")
             if (not u or not p) and os.path.exists(conf):
-                for line in open(conf):
+                for line in open(conf, encoding="utf8"):
                     k, _, v = line.strip().partition("=")
                     if k == "rpcuser" and not u: u = v
                     if k == "rpcpassword" and not p: p = v
@@ -121,7 +121,7 @@ def main():
     if tip - a.height < 10: print(f"WARNING: snapshot height is only {tip - a.height} blocks below the tip (reorg risk)")
     excluded = set()
     if a.exclude:
-        for line in open(a.exclude):
+        for line in open(a.exclude, encoding="utf8"):
             line = line.split("#", 1)[0].strip()
             if line: excluded.add(line)
 
@@ -153,7 +153,7 @@ def main():
 
     rows = sorted(carry.items(), key=lambda kv: kv[0].hex())   # deterministic order: by key hash
     out = f"btgs-snapshot-{a.height}.csv"
-    with open(out, "w") as f:
+    with open(out, "w", encoding="utf8") as f:
         f.write("# new_address,amount_sats,hash160,old_addresses\n")
         for k, sats in rows:
             f.write(f"{new_address(k)},{sats},{k.hex()},{';'.join(sorted(old_of[k]))}\n")
@@ -171,7 +171,7 @@ def main():
     L += ["", f"MUST BE MOVED FIRST (not carried over): {len(must_move)} addresses, {fmt(sum(v[0] for v in must_move.values()))} BTGS"]
     L += [f"  {fmt(v[0]):>18s}  {v[1]:24s} {ad}  ({v[2]} coins)" for ad, v in sorted(must_move.items(), key=lambda kv: -kv[1][0])]
     report = "\n".join(L)
-    open(f"btgs-snapshot-{a.height}-summary.txt", "w").write(report + "\n")
+    open(f"btgs-snapshot-{a.height}-summary.txt", "w", encoding="utf8").write(report + "\n")
     print("\n" + report + f"\nSaved: {out} and btgs-snapshot-{a.height}-summary.txt")
 
 if __name__ == "__main__":

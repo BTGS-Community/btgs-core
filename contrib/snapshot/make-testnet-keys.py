@@ -20,7 +20,7 @@ from btgs_migrate_keys import N, pubkey, hash160, b58check
 COIN = 100_000_000
 
 def prefixes(path):
-    s = open(path).read()
+    s = open(path, encoding="utf8").read()
     i0 = s.find("class CTestNetParams"); i1 = s.find("class CDevNetParams")
     if i0 < 0 or i1 < i0: sys.exit("testnet section not found in " + path)
     seg = s[i0:i1]; out = {}
@@ -67,7 +67,7 @@ def main():
 
     def write(name, text, mode):
         fd = os.open(os.path.join(a.out, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
-        with os.fdopen(fd, "w") as f: f.write(text)
+        with os.fdopen(fd, "w", encoding="utf8") as f: f.write(text)
     write("secret-keys.txt", "# BTGS TESTNET SECRET KEYS - never commit, never paste, never send\n" + "\n".join(secret) + "\n", 0o600)
     write("public.txt", "# Public values (safe to share)\n" + "\n".join(public) + f"\nTOTAL_SNAPSHOT {total} BTGS in {len(rows)} outputs\n", 0o644)
     write("btgs-snapshot-testnet.csv", "# new_address,amount_sats,hash160,old_addresses\n" + "\n".join(rows) + "\n", 0o644)

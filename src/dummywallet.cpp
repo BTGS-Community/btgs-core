@@ -65,6 +65,8 @@ void DummyWalletInit::AddWalletOptions(ArgsManager& argsman) const
         "-hdseed=<hex>",
         "-mnemonic=<text>",
         "-mnemonicpassphrase=<text>",
+        "-mnemonicbits=<n>",
+        "-dustprotectionthreshold=<n>",
         "-usehd",
         "-enablecoinjoin",
         "-coinjoinamount=<n>",

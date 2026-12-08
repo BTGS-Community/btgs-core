@@ -214,7 +214,7 @@ def keys_from_descriptor(desc, rng, gap):
 # ----- snapshot list -----
 def load_snapshot(path):
     d = {}
-    for line in open(path):
+    for line in open(path, encoding="utf8"):
         line = line.strip()
         if not line or line.startswith("#"): continue
         parts = line.split(",")
@@ -251,13 +251,13 @@ def main():
     snap = load_snapshot(a.snapshot) if a.snapshot else None
     keys = []                                                   # (k, compressed, source)
     if a.wif:
-        for line in open(a.wif):
+        for line in open(a.wif, encoding="utf8"):
             w = line.strip().split()[0] if line.strip() and not line.startswith("#") else ""
             if not w: continue
             try: k, comp = parse_wif(w, OLD_WIF); keys.append((k, comp, "wif"))
             except Exception: pass
     if a.descriptors:
-        data = json.load(open(a.descriptors))
+        data = json.load(open(a.descriptors, encoding="utf8"))
         for d in data.get("descriptors", []):
             r = d.get("range"); rng = (r[1] if isinstance(r, list) else r) if r else a.range
             ks, info = keys_from_descriptor(d["desc"], rng or a.range, a.gap)
@@ -284,11 +284,11 @@ def main():
     # 1) one line for the new wallet console: importdescriptors <line>   (every new wallet type)
     reqs = [{"desc": descsum_create("pkh(%s)" % wif), "timestamp": 0, "label": "BTGS-old"} for old, new, amt, wif in rows]
     fd = os.open(a.json, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", newline="\n") as f:
+    with os.fdopen(fd, "w", encoding="utf8", newline="\n") as f:
         f.write(json.dumps(reqs, separators=(",", ":")) + "\n")
     # 2) list of keys in the dumpwallet format (only for wallets created as "legacy": importwallet <file>)
     fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", newline="\n") as f:
+    with os.fdopen(fd, "w", encoding="utf8", newline="\n") as f:
         f.write("# NEW BTGS private keys - SECRET. Legacy wallets: importwallet <this file>. Delete this file when you are done.\n")
         for old, new, amt, wif in rows:
             f.write(f"{wif} 1970-01-01T00:00:01Z label=BTGS-old # {new}" + (f" {fmt(amt)} BTGS" if amt is not None else "") + "\n")
