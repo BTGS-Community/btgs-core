@@ -26,31 +26,31 @@ class MultiKeySporkTest(BitcoinTestFramework):
     def setup_network(self):
         # secret(base58): 931wyuRNVYvhg18Uu9bky5Qg1z4QbxaJ7fefNBzjBPiLRqcd33F
         # keyid(hex): 60f0f57f71f0081f1aacdd8432340a33a526f91b
-        # address(base58): tFmBaL7NEzFFt7w1zgcwxgQnFKEjtY8NR1
+        # address(base58): t9UWmHMxKVtcRpsWE8gE8PwYC1NxpboTe9
 
         # secret(base58): 91vbXGMSWKGHom62986XtL1q2mQDA12ngcuUNNe5NfMSj44j7g3
         # keyid(hex): 43dff2b09de2f904f688ec14ee6899087b889ad0
-        # address(base58): tD7VbpmYrYJ6iXf4dUxdBHX9SngiwBSGY1
+        # address(base58): tRwbiqnybSjHv5z5msoSAkSSF7svbD47Sk
 
         # secret(base58): 92bxUjPT5AhgXuXJwfGGXqhomY2SdQ55MYjXyx9DZNxCABCSsRH
         # keyid(hex): d9aa5fa00cce99101a4044e65dc544d1579890de
-        # address(base58): tSmWnBMqvXttKWVhAnYhSiqZnpvumXJHyR
+        # address(base58): tTDRH2A5Be15NqMSyU8wwNF6NwmiNZShsB
 
         # secret(base58): 934yPXiVGf4RCY2qTs2Bt5k3TEtAiAg12sMxCt8yVWbSU7p3fuD
         # keyid(hex): 0b23935ce0bea3b997a334f6fa276c9fa17687b2
-        # address(base58): t7wW6jss95Uge48QXwMTmmaX9zep3877Cj
+        # address(base58): tPCac6j4hWg1iq6qMhUv2YNGtsr5wf5V8U
 
         # secret(base58): 92Cxwia363Wg2qGF1fE5z4GKi8u7r1nrWQXdtsj2ACZqaDPSihD
         # keyid(hex): 1d1098b2b1f759b678a0a7a098637a9b898adcac
-        # address(base58): t9aHXVqFGrdgDb3F1BSZTYVo3hM2Yf3ZyX
+        # address(base58): tNgcUFjYKTJpDynNecada5gWgz8WnF18yt
 
         self.add_nodes(5)
 
-        spork_chain_params =   ["-sporkaddr=tSmWnBMqvXttKWVhAnYhSiqZnpvumXJHyR",
-                                "-sporkaddr=tD7VbpmYrYJ6iXf4dUxdBHX9SngiwBSGY1",
-                                "-sporkaddr=tFmBaL7NEzFFt7w1zgcwxgQnFKEjtY8NR1",
-                                "-sporkaddr=t7wW6jss95Uge48QXwMTmmaX9zep3877Cj",
-                                "-sporkaddr=t9aHXVqFGrdgDb3F1BSZTYVo3hM2Yf3ZyX",
+        spork_chain_params =   ["-sporkaddr=tTDRH2A5Be15NqMSyU8wwNF6NwmiNZShsB",
+                                "-sporkaddr=tRwbiqnybSjHv5z5msoSAkSSF7svbD47Sk",
+                                "-sporkaddr=t9UWmHMxKVtcRpsWE8gE8PwYC1NxpboTe9",
+                                "-sporkaddr=tPCac6j4hWg1iq6qMhUv2YNGtsr5wf5V8U",
+                                "-sporkaddr=tNgcUFjYKTJpDynNecada5gWgz8WnF18yt",
                                 "-minsporkkeys=3"]
 
         # Node0 extra args to use on normal node restarts
