@@ -436,8 +436,9 @@ namespace governance {
 
 int64_t EstimateBlockTime(int height, int ref_height, int64_t ref_time)
 {
-    // Blocks arrive slightly slower than the target spacing in practice
-    return static_cast<int64_t>(ref_time + (height - ref_height) * 2.62 * 60);
+    // BTGS: use the chain's own block spacing. ASERT keeps the average at the target, so Dash's 2.62 minutes
+    // (the observed spacing of its old difficulty algorithm) does not apply here.
+    return ref_time + int64_t{height - ref_height} * Params().GetConsensus().nPowTargetSpacing;
 }
 
 ProposalWindow EstimateProposalWindow(int first_superblock, int payments, int superblock_cycle, int ref_height,
