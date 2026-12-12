@@ -66,8 +66,10 @@ BOOST_AUTO_TEST_CASE(rapid_updates_are_accepted_by_peers)
     key.MakeNewKey(/*fCompressed=*/true);
     const auto address = EncodeDestination(PKHash{key.GetPubKey()});
     BOOST_REQUIRE(signer.SetSporkAddress(address));
+    BOOST_REQUIRE(signer.SetMinSporkKeys(1));
     BOOST_REQUIRE(signer.SetPrivKey(EncodeSecret(key)));
     BOOST_REQUIRE(peer.SetSporkAddress(address));
+    BOOST_REQUIRE(peer.SetMinSporkKeys(1));
 
     constexpr int64_t now{1791370200};
     const std::pair<int64_t, int64_t> times[] = {

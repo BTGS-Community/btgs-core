@@ -228,6 +228,7 @@ BOOST_FIXTURE_TEST_CASE(locked_tx_keeps_its_lock_and_its_place_in_the_mempool, T
     for (const auto& address : Params().SporkAddresses()) {
         BOOST_REQUIRE(m_node.sporkman->SetSporkAddress(address));
     }
+    BOOST_REQUIRE(m_node.sporkman->SetMinSporkKeys(Params().MinSporkKeys()));
     BOOST_REQUIRE(m_node.sporkman->SetPrivKey(REGTEST_SPORK_PRIVKEY));
     BOOST_REQUIRE(m_node.sporkman->UpdateSpork(SPORK_2_INSTANTSEND_ENABLED, 0).has_value());
     auto& isman = *m_node.isman;
