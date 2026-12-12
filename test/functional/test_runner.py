@@ -137,7 +137,8 @@ BASE_SCRIPTS = [
     'feature_masternode_params_devnet.py', # NOTE: needs dash_hash to pass
     'feature_governance.py --descriptors',
     'feature_governance_cl.py --descriptors',
-    'feature_governance_trigger_voting.py --descriptors',
+    # BTGS: skipped, there is no treasury (superblock subsidy is 0), so no proposal can be funded and no trigger is made.
+    # 'feature_governance_trigger_voting.py --descriptors',
     'rpc_verifyislock.py',
     'feature_dip3_deterministicmns.py --descriptors', # NOTE: needs dash_hash to pass
     'feature_notifications.py',
