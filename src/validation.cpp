@@ -944,7 +944,7 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
                 return state.Invalid(TxValidationResult::TX_CONFLICT, "txn-already-known");
             }
         } catch (const EvoDbInconsistencyError& e) {
-            // Local EvoDB corruption (the node is already aborting): not a statement about the tx
+            // Local EvoDB inconsistency (missing or mismatched state): not a statement about the tx
             return state.Error(e.what());
         } catch (const std::exception& e) {
             // Reconstruction failed locally (block read, inconsistent pool); the tx is not at
@@ -1074,7 +1074,14 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
         // No individual transactions are allowed below the mempool min feerate except from disconnected
         // blocks and transactions in a package. Package transactions will be checked using package
         // feerate later.
-        if (!bypass_limits && !args.m_package_feerates && !CheckFeeRate(ws.m_vsize, ws.m_modified_fees, state)) return false;
+        // Neither does the mempool min feerate apply to a transaction an InstantSend quorum has
+        // committed to: the mempool keeps it however full it is.
+        TxValidationState fee_state;
+        if (!bypass_limits && !args.m_package_feerates && !CheckFeeRate(ws.m_vsize, ws.m_modified_fees, fee_state) &&
+            !m_chain_helper.HasInstantSendEvidence(tx)) {
+            state = std::move(fee_state);
+            return false;
+        }
     }
 
     // Calculate in-mempool ancestors, up to a limit.
@@ -1520,8 +1527,18 @@ PackageMempoolAcceptResult MemPoolAccept::AcceptMultipleTransactions(const std::
     TxValidationState placeholder_state;
     if (args.m_package_feerates &&
         !CheckFeeRate(m_total_vsize, m_total_modified_fees, placeholder_state)) {
-        package_state.Invalid(PackageValidationResult::PCKG_POLICY, "package-fee-too-low");
-        return PackageMempoolAcceptResult(package_state, {});
+        // Transactions an InstantSend quorum has committed to are exempt, the others have to pay on their own
+        int64_t unexempt_vsize{0};
+        CAmount unexempt_fees{0};
+        for (const Workspace& ws : workspaces) {
+            if (m_chain_helper.HasInstantSendEvidence(*ws.m_ptx)) continue;
+            unexempt_vsize += ws.m_vsize;
+            unexempt_fees += ws.m_modified_fees;
+        }
+        if (unexempt_vsize > 0 && !CheckFeeRate(unexempt_vsize, unexempt_fees, placeholder_state)) {
+            package_state.Invalid(PackageValidationResult::PCKG_POLICY, "package-fee-too-low");
+            return PackageMempoolAcceptResult(package_state, {});
+        }
     }
 
     // Apply package mempool ancestor/descendant limits. Skip if there is only one transaction,
@@ -5117,6 +5134,7 @@ VerifyDBResult CVerifyDB::VerifyDB(
         // Each successful ConnectBlock leaves the effective scheme set globally so
         // subsequent iterations see it. The outer bls_scheme_guard restores the
         // original scheme when VerifyDB returns (the chain tip isn't advanced here).
+        const CBlockIndex* const pindex_undone{pindex};
         while (pindex != chainstate.m_chain.Tip()) {
             const int percentageDone = std::max(1, std::min(99, 100 - (int)(((double)(chainstate.m_chain.Height() - pindex->nHeight)) / (double)nCheckDepth * 50)));
             if (reportDone < percentageDone / 10) {
@@ -5137,6 +5155,10 @@ VerifyDBResult CVerifyDB::VerifyDB(
             }
             if (ShutdownRequested()) return VerifyDBResult::INTERRUPTED;
         }
+        // Reconnecting cached each block's masternode list as numbered by this run, which can
+        // differ from the stored records that the rollback keeps.
+        dbTx->Rollback();
+        chainstate.ChainHelper().special_tx->DiscardDeterministicMNBlocks(pindex, pindex_undone);
     }
 
     LogPrintf("Verification: No coin database inconsistencies in last %i blocks (%i transactions)\n", block_count, nGoodTransactions);
@@ -5240,6 +5262,12 @@ bool Chainstate::ReplayBlocks()
     }
 
     auto dbTx = m_evoDb.BeginTransaction(EvoDbIdentity());
+
+    if (pindexOld) {
+        // A datadir last run before v22 has no current-format MNHF signal state yet, and
+        // ForceSignalDBUpdate() only migrates it once the replay is done.
+        m_chain_helper->special_tx->RebuildMNHFSignals(pindexOld);
+    }
 
     // Rollback along the old branch.
     while (pindexOld != pindexFork) {

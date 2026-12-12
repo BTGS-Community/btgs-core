@@ -1,11 +1,5 @@
 BTGS Core version 1.0.0 (draft)
-==============================
-
-*Not released yet. This file collects the notes for the first release.*
-
-BTGS Core 1.0.0 is the first release of the new BTGS chain: a Dash Core v24 base
-with SHA-256d proof of work and the BTGS chain settings (see the README).
-
+=======================
 Notable changes
 ---------------
 
@@ -14,6 +8,7 @@ Notable changes
   (25% -> 5%), then 70% smartnodes, 30% miners; no treasury
 - Smartnode collateral 20,000 BTGS; BTGS quorums for ChainLocks and InstantSend
 - Programs and data folder: btgsd, btgs-qt, btgs-cli, btgs-wallet, btgs-tx; ~/.btgscore, btgscore.conf
+- Includes the bug and denial-of-service fixes of Dash Core v24.0.6 (details in release-notes/); a smartnode that sets -maxmempool below 500 will not start, so remove that setting or raise it
 
 Release notes of the Dash Core versions this release is based on are in
 [doc/release-notes/](release-notes/).

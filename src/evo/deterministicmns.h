@@ -368,6 +368,19 @@ public:
     [[nodiscard]] CDeterministicMNCPtr GetMNByOperatorKey(const CBLSPublicKey& pubKey) const;
     [[nodiscard]] CDeterministicMNCPtr GetMNByCollateral(const COutPoint& collateralOutpoint) const;
     [[nodiscard]] CDeterministicMNCPtr GetValidMNByCollateral(const COutPoint& collateralOutpoint) const;
+    //! Whichever masternode holds the collateral's unique-property slot, possibly through a netInfo
+    //! entry that serializes to the same bytes. A ProRegTx reusing the collateral has always replaced it.
+    [[nodiscard]] CDeterministicMNCPtr GetMNReplacedByCollateral(const COutPoint& collateralOutpoint) const
+    {
+        return GetUniquePropertyMN(collateralOutpoint);
+    }
+    //! Whether the outpoint reaches a masternode only through such a netInfo entry. Nodes before
+    //! v24.0.6 take it for that masternode's collateral, so they accept and relay what it signs.
+    [[nodiscard]] bool IsCollateralAlias(const COutPoint& outpoint) const
+    {
+        const auto dmn{GetUniquePropertyMN(outpoint)};
+        return dmn != nullptr && dmn->collateralOutpoint != outpoint;
+    }
     [[nodiscard]] CDeterministicMNCPtr GetMNByService(const CService& service) const;
     [[nodiscard]] CDeterministicMNCPtr GetMNByInternalId(uint64_t internalId) const;
     [[nodiscard]] CDeterministicMNCPtr GetMNPayee(gsl::not_null<const CBlockIndex*> pindexPrev) const;
@@ -790,6 +803,10 @@ public:
                       const CDeterministicMNList& newList, MNListUpdates& updatesRet)
         EXCLUSIVE_LOCKS_REQUIRED(!cs, ::cs_main);
     bool UndoBlock(gsl::not_null<const CBlockIndex*> pindex, MNListUpdates& updatesRet) EXCLUSIVE_LOCKS_REQUIRED(!cs);
+
+    /** Drop the cached list and diff of a block and of its ancestors above pindex_below, in one step so
+     *  that no lookup in between combines a discarded block's stored records with one still cached. */
+    void DiscardBlocks(const CBlockIndex* pindex, const CBlockIndex* pindex_below) EXCLUSIVE_LOCKS_REQUIRED(!cs);
 
     void UpdatedBlockTip(gsl::not_null<const CBlockIndex*> pindex) EXCLUSIVE_LOCKS_REQUIRED(!cs);
 

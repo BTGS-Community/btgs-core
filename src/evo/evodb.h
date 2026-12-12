@@ -48,6 +48,15 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+/** Thrown when block-derived state that EvoDB should hold for a block is missing. Like a mismatch it
+ *  is never evidence about the block, but it does not abort the node: an RPC may ask about a block
+ *  whose state was never stored. */
+class EvoDbMissingStateError : public EvoDbInconsistencyError
+{
+public:
+    using EvoDbInconsistencyError::EvoDbInconsistencyError;
+};
+
 class CEvoDB;
 
 class CEvoDBScopedCommitter
@@ -150,9 +159,10 @@ public:
     /**
      * Write immutable block-derived data, accepting an identical existing value.
      * V must have canonical serialization: its bytes must be a pure function of
-     * its logical content. Audited call-site types are CDeterministicMNListDiff,
-     * CDeterministicMNList, AbstractEHFManager::Signals, the mined-commitment
-     * pair, and CCreditPool.
+     * its logical content. Audited call-site types are
+     * AbstractEHFManager::Signals, the mined-commitment pair, and CCreditPool.
+     * Masternode lists and their diffs are not: they carry ids that depend on
+     * how the node derived the parent list.
      * TODO(assumeutxo): WriteDerived spot-checks are not the holistic base-state
      * comparison required at snapshot completion.
      */

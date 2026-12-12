@@ -93,6 +93,9 @@ CSuperblock::CSuperblock(const CGovernanceObject& govObj, uint256& nHash) :
 
     // FIRST WE GET THE START HEIGHT, THE BLOCK HEIGHT AT WHICH THE PAYMENT SHALL OCCUR
     nBlockHeight = obj["event_block_height"].getInt<int>();
+    if (!IsValidBlockHeight(nBlockHeight)) {
+        throw std::runtime_error("CSuperblock: invalid event_block_height");
+    }
 
     // NEXT WE GET THE PAYMENT INFORMATION AND RECONSTRUCT THE PAYMENT VECTOR
     std::string strAddresses = obj["payment_addresses"].get_str();
@@ -354,21 +357,19 @@ bool CSuperblock::IsExpired(int heightToTest) const
         break;
     }
 
-    int nExpirationBlock = nBlockHeight + nExpirationBlocks;
+    const int64_t nExpirationBlock = int64_t{nBlockHeight} + nExpirationBlocks;
 
-    LogPrint(BCLog::GOBJECT, "CSuperblock::IsExpired -- nBlockHeight = %d, nExpirationBlock = %d\n", nBlockHeight, nExpirationBlock);
+    LogPrint(BCLog::GOBJECT, "CSuperblock::IsExpired -- nBlockHeight = %d, nExpirationBlock = %lld\n", nBlockHeight, nExpirationBlock);
 
     if (heightToTest > nExpirationBlock) {
         LogPrint(BCLog::GOBJECT, "CSuperblock::IsExpired -- Outdated trigger found\n");
         return true;
     }
 
-    if (Params().NetworkIDString() != CBaseChainParams::MAIN) {
-        // NOTE: this can happen on testnet/devnets due to reorgs, should never happen on mainnet
-        if (heightToTest + Params().GetConsensus().nSuperblockCycle * 2 < nBlockHeight) {
-            LogPrint(BCLog::GOBJECT, "CSuperblock::IsExpired -- Trigger is too far into the future\n");
-            return true;
-        }
+    // NOTE: this can happen on testnet/devnets due to reorgs, should never happen on mainnet for an honest trigger
+    if (int64_t{heightToTest} + int64_t{Params().GetConsensus().nSuperblockCycle} * 2 < nBlockHeight) {
+        LogPrint(BCLog::GOBJECT, "CSuperblock::IsExpired -- Trigger is too far into the future\n");
+        return true;
     }
 
     return false;
@@ -433,6 +434,22 @@ CGovernancePayment::CGovernancePayment(const CTxDestination& destIn, CAmount nAm
 
 namespace governance {
 
+int64_t EstimateBlockTime(int height, int ref_height, int64_t ref_time)
+{
+    // Blocks arrive slightly slower than the target spacing in practice
+    return static_cast<int64_t>(ref_time + (height - ref_height) * 2.62 * 60);
+}
+
+ProposalWindow EstimateProposalWindow(int first_superblock, int payments, int superblock_cycle, int ref_height,
+                                      int64_t ref_time)
+{
+    const int last_superblock{first_superblock + (payments - 1) * superblock_cycle};
+    return {
+        .start_epoch = EstimateBlockTime(first_superblock - superblock_cycle / 2, ref_height, ref_time),
+        .end_epoch = EstimateBlockTime(last_superblock + superblock_cycle / 2, ref_height, ref_time),
+    };
+}
+
 bool SuperblockManager::AddTrigger(std::shared_ptr<CGovernanceObject> obj, int cachedHeight)
 {
     AssertLockNotHeld(cs_sb);
@@ -459,9 +476,12 @@ bool SuperblockManager::AddTrigger(std::shared_ptr<CGovernanceObject> obj, int c
     }
 
     pSuperblock->SetStatus(SeenObjectStatus::Valid);
+    if (pSuperblock->IsExpired(cachedHeight)) {
+        return false;
+    }
     m_triggers.emplace(nHash, TriggerEntry{pSuperblock, std::move(obj)});
 
-    return !pSuperblock->IsExpired(cachedHeight);
+    return true;
 }
 
 void SuperblockManager::RemoveTrigger(const uint256& hash)
