@@ -85,11 +85,12 @@ BOOST_AUTO_TEST_CASE(rapid_updates_are_accepted_by_peers)
         const auto spork = signer.GetSporkByHash(inv->hash);
         BOOST_REQUIRE(spork.has_value());
         BOOST_CHECK_EQUAL(spork->nTimeSigned, signed_time);
-        BOOST_REQUIRE(peer.IsValidSpork(*spork));
-        BOOST_CHECK(peer.ProcessSpork(*spork));
+        const auto signer_key = peer.GetValidSporkSigner(*spork);
+        BOOST_REQUIRE(signer_key.has_value());
+        BOOST_CHECK(peer.ProcessSpork(*spork, *signer_key));
         BOOST_CHECK_EQUAL(peer.GetSporkValue(SPORK_2_INSTANTSEND_ENABLED), value);
         BOOST_CHECK_EQUAL(signer.GetSporkValue(SPORK_2_INSTANTSEND_ENABLED), value);
-        BOOST_CHECK(!peer.ProcessSpork(*spork));
+        BOOST_CHECK(!peer.ProcessSpork(*spork, *signer_key));
     }
 
     // a successor to the active spork would be too far in the future for peers to accept
