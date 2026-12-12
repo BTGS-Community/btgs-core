@@ -189,9 +189,12 @@ std::optional<CInv> CSporkManager::UpdateSpork(SporkId nSporkID, SporkValue nVal
     const auto now = GetAdjustedTime();
     auto spork_time = now;
     if (const auto it = mapSporksActive.find(nSporkID); it != mapSporksActive.end()) {
-        const auto min_next_time = it->second.TimeSigned() + 1s;
-        if (spork_time < min_next_time) {
-            spork_time = min_next_time;
+        // BTGS: a spork is signed by several keys (M-of-N), one message per signer, so look at all of them
+        for (const auto& [_, existing] : it->second) {
+            const auto min_next_time = existing.TimeSigned() + 1s;
+            if (spork_time < min_next_time) {
+                spork_time = min_next_time;
+            }
         }
     }
     if (spork_time > now + 2h) {
