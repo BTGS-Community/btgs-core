@@ -1,9 +1,9 @@
-BTGS Core version 1.0.0 (draft)
-==============================
+BTGS Core first release (draft)
+===============================
 
 *Not released yet. This file collects the notes for the first release.*
 
-BTGS Core 1.0.0 is the first release of the new BTGS chain: a Dash Core v24 base
+This is the first release of the new BTGS chain: a Dash Core v24 base
 with SHA-256d proof of work and the BTGS chain settings (see the README).
 
 Notable changes
